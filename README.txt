@@ -2,7 +2,7 @@ CLAUDE APP FINDER
 =================
 
 A free search engine for open-source projects built for Claude, grouped by type.
-From Enialle.
+From enialle.
 
 What is in this folder
 ----------------------

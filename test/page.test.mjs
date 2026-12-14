@@ -43,8 +43,12 @@ test('the page says it is independent, free, and warns before installing', () =>
 });
 
 test('the page carries its byline', () => {
-  assert.match(html, /<p class="byline">From Enialle<\/p>/);
-  assert.match(html, /Made by Enialle\./);
+  // The name is always written lower case.
+  assert.match(html, /<p class="byline">From enialle<\/p>/);
+  assert.match(html, /Made by enialle\./);
+  assert.ok(!html.includes('Enialle'), 'the name is never capitalised');
+  const rule = html.match(/\.mast \.byline \{[^}]*\}/)[0];
+  assert.ok(!/text-transform/.test(rule), 'the page styling must not turn the name into capitals');
 });
 
 test('every control has a label and its own id', () => {
