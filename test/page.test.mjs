@@ -20,8 +20,11 @@ test('the page has a title, a description and a phone-friendly layout', () => {
 });
 
 test('the page loads the search file before its own script', () => {
-  assert.ok(html.indexOf('<script src="finder-core.js"></script>') !== -1);
-  assert.ok(html.indexOf('<script src="finder-core.js"></script>') < html.indexOf('<script>\n(function'));
+  const core = html.indexOf('<script src="finder-core.js"></script>');
+  const own = html.search(/<script>\s*\(function/);   // \s* so Windows line endings do not matter
+  assert.ok(core !== -1, 'the search file is loaded');
+  assert.ok(own !== -1, 'the page has its own script');
+  assert.ok(core < own);
   assert.equal(inline.length, 1, 'one inline script');
 });
 
