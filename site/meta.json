@@ -1,7 +1,7 @@
 {
- "collected": "2026-12-13",
- "total": 24408,
- "seen": 30622,
+ "collected": "2026-12-14",
+ "total": 24410,
+ "seen": 30625,
  "floor": 10,
  "types": [
   {
@@ -9,7 +9,7 @@
    "code": "MCP",
    "label": "MCP servers",
    "blurb": "Add-ons that connect Claude to other tools, files and services.",
-   "count": 3410
+   "count": 3411
   },
   {
    "id": "skills-plugins",
@@ -86,7 +86,7 @@
    "code": "ETC",
    "label": "Everything else",
    "blurb": "Projects that mention Claude and fit none of the types above.",
-   "count": 1019
+   "count": 1020
   }
  ]
 }
