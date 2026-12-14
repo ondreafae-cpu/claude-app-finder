@@ -1,7 +1,7 @@
 // Which type a project lands in, and which projects are left out.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { TYPES, classify, keep } from '../build.mjs';
+import { TYPES, PURPOSES, classify, keep, purposesOf } from '../build.mjs';
 
 const project = (n, d, t = [], extra = {}) => ({ n, d, t, lic: 'MIT', c: '2025-06-01', ...extra });
 const typeOf = (n, d, t) => TYPES[classify(project(n, d, t))].code;
@@ -39,6 +39,7 @@ test('every type has what the page needs, and no two share a code or address', (
     assert.match(t.id, /^[a-z0-9-]+$/, 'address uses plain letters, digits and hyphens');
     assert.match(t.code, /^[A-Z]{3}$/);
     assert.ok(t.label.length > 3 && t.blurb.length > 10);
+    assert.ok(t.kind && t.kind.length > 2, 'a plain name for one project of this kind');
   }
   assert.equal(new Set(TYPES.map((t) => t.id)).size, TYPES.length);
   assert.equal(new Set(TYPES.map((t) => t.code)).size, TYPES.length);
@@ -78,4 +79,43 @@ test('leaks, cracks and jailbreaks are left out', () => {
   assert.equal(keep(project('acme/claude-code-leaked', 'Leaked source')), false);
   assert.equal(keep(project('acme/prompts', 'Claude jailbreak prompts')), false);
   assert.equal(keep(project('acme/keys', 'Free Claude API keys')), false);
+});
+
+// ---- What a project is used for ----
+const usesOf = (n, d, t = []) => purposesOf(project(n, d, t)).map((i) => PURPOSES[i].id);
+
+test('a project is tagged with what it is used for', () => {
+  assert.deepEqual(usesOf('acme/marketing-skills', 'Skills for SEO and ad copy'), ['marketing']);
+  assert.deepEqual(usesOf('acme/closer', 'Claude skills for sales outreach and CRM follow-up'), ['sales']);
+  assert.deepEqual(usesOf('acme/contract-review', 'Review a contract like a lawyer'), ['legal']);
+  assert.deepEqual(usesOf('acme/pdf-mcp', 'Read PDF documents'), ['documents']);
+  assert.deepEqual(usesOf('acme/thing', 'Something made with Claude'), []);
+});
+
+test('a project gets at most two uses, strongest first', () => {
+  const uses = usesOf('acme/legal-marketing', 'Marketing copy, contracts, invoices, emails and spreadsheets', ['legal']);
+  assert.equal(uses.length, 2);
+  assert.equal(uses[0], 'legal');
+});
+
+test('writing software is named only when it is the whole point', () => {
+  assert.deepEqual(usesOf('acme/code-review', 'Code review for pull requests', ['coding']), ['coding']);
+  assert.deepEqual(usesOf('acme/legal-code', 'Code review for legal contract templates', ['legal']), ['legal']);
+  assert.deepEqual(usesOf('acme/thing', 'Uses code blocks'), [], 'one passing mention is not enough');
+});
+
+test('every use has a name, a phrase for the card and its own address', () => {
+  for (const p of PURPOSES) {
+    assert.match(p.id, /^[a-z]+$/);
+    assert.ok(p.label && p.say && p.re instanceof RegExp);
+    assert.equal(p.say, p.say.toLowerCase(), 'the card phrase reads mid-sentence');
+  }
+  assert.equal(new Set(PURPOSES.map((p) => p.id)).size, PURPOSES.length);
+  assert.equal(PURPOSES[PURPOSES.length - 1].id, 'coding', 'writing software stays last');
+});
+
+test('the group names avoid jargon', () => {
+  for (const t of TYPES) assert.ok(!/\bMCP\b|\bAPI\b|\bSDK\b|\bprox(y|ies)\b/.test(t.label), t.label);
+  assert.equal(TYPES[TYPES.length - 1].label, 'Not sorted yet');
+  assert.match(TYPES[TYPES.length - 1].blurb, /does not say what kind of thing/);
 });

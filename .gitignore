@@ -4,3 +4,5 @@ collect.log
 # A second copy of the catalogue, only for opening site/index.html straight from disk.
 site/apps.js
 node_modules/
+# Local preview settings.
+.claude/

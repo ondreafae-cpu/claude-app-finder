@@ -12,19 +12,21 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SITE = path.join(HERE, 'site');
 fs.mkdirSync(SITE, { recursive: true });
 
+// label: the name of the group. kind: what one project in it is called on its card.
+// blurb: one plain sentence for someone who has never heard the jargon.
 export const TYPES = [
-  { id: 'mcp-servers', code: 'MCP', label: 'MCP servers', blurb: 'Add-ons that connect Claude to other tools, files and services.' },
-  { id: 'skills-plugins', code: 'SKL', label: 'Skills, plugins & commands', blurb: 'Ready-made skills, plugins, hooks and commands that teach Claude Code new jobs.' },
-  { id: 'claude-code-helpers', code: 'CCH', label: 'Claude Code helpers', blurb: 'Tools that run alongside Claude Code: usage meters, session managers, launchers and setups.' },
-  { id: 'agents', code: 'AGT', label: 'Agents & automation', blurb: 'Programs that let Claude work through multi-step jobs on its own.' },
-  { id: 'chat-apps', code: 'CHT', label: 'Chat apps & web interfaces', blurb: 'Chat windows you run yourself, in a browser or on your own server.' },
-  { id: 'desktop-mobile', code: 'APP', label: 'Desktop & mobile apps', blurb: 'Installable apps for Mac, Windows, Linux, iPhone and Android.' },
-  { id: 'browser-extensions', code: 'EXT', label: 'Browser extensions', blurb: 'Add-ons for Chrome, Firefox and other browsers.' },
-  { id: 'editor-plugins', code: 'EDT', label: 'Plugins for editors & other apps', blurb: 'Claude inside VS Code, Neovim, JetBrains, Obsidian, Raycast and similar.' },
-  { id: 'bots', code: 'BOT', label: 'Bots for Slack, Discord & Telegram', blurb: 'Claude as a bot in chat and messaging services.' },
-  { id: 'developer-kits', code: 'DEV', label: 'Developer kits, API clients & proxies', blurb: 'Building blocks for programmers: code libraries, API clients, gateways.' },
-  { id: 'guides', code: 'GDE', label: 'Guides, prompts & starter kits', blurb: 'Reading lists, prompt collections, tutorials, courses and templates.' },
-  { id: 'everything-else', code: 'ETC', label: 'Everything else', blurb: 'Projects that mention Claude and fit none of the types above.' },
+  { id: 'mcp-servers', code: 'MCP', label: 'Connectors', kind: 'Connector', blurb: 'Let Claude use another app, a website or your own files. Programmers call these MCP servers.' },
+  { id: 'skills-plugins', code: 'SKL', label: 'Skills & plugins', kind: 'Skill or plugin', blurb: 'Ready-made know-how you add to Claude so it can do one particular job well.' },
+  { id: 'claude-code-helpers', code: 'CCH', label: 'Helper tools', kind: 'Helper tool', blurb: 'Small tools that sit beside Claude: usage meters, session savers, launchers and ready-made setups.' },
+  { id: 'agents', code: 'AGT', label: 'Agents', kind: 'Agent', blurb: 'Programs that let Claude carry out a long job step by step on its own.' },
+  { id: 'chat-apps', code: 'CHT', label: 'Chat apps', kind: 'Chat app', blurb: 'A chat window for Claude that you run yourself, in a browser or on your own server.' },
+  { id: 'desktop-mobile', code: 'APP', label: 'Apps for computer & phone', kind: 'App', blurb: 'Programs you install on a Mac, a Windows PC, an iPhone or an Android phone.' },
+  { id: 'browser-extensions', code: 'EXT', label: 'Browser add-ons', kind: 'Browser add-on', blurb: 'Add-ons for Chrome, Firefox and other web browsers.' },
+  { id: 'editor-plugins', code: 'EDT', label: 'Add-ons for other programs', kind: 'Add-on', blurb: 'Put Claude inside a program you already use, such as VS Code, Obsidian or Raycast.' },
+  { id: 'bots', code: 'BOT', label: 'Chat bots', kind: 'Chat bot', blurb: 'Claude as a member of a Slack, Discord, Telegram or WhatsApp chat.' },
+  { id: 'developer-kits', code: 'DEV', label: 'Kits for programmers', kind: 'Programmer\'s kit', blurb: 'Building blocks for people who write software: code libraries, connections to Claude, gateways.' },
+  { id: 'guides', code: 'GDE', label: 'Guides, prompts & templates', kind: 'Guide or template', blurb: 'Things to read or copy: how-to guides, prompt collections, courses and starting templates.' },
+  { id: 'everything-else', code: 'ETC', label: 'Not sorted yet', kind: 'Not sorted yet', blurb: 'Projects whose own description does not say what kind of thing they are. They mention Claude, so they are listed, but the sorter could not place them.' },
 ];
 const T = Object.fromEntries(TYPES.map((t, i) => [t.code, i]));
 
@@ -35,7 +37,7 @@ const RULES = [
   ['EXT', /\b(chrome|browser|firefox|safari|edge) (extension|add ?on|plugin)s?\b|\buserscripts?\b|\bweb ?extension\b|\bextension for (chrome|firefox|the browser)\b/, null],
   ['EDT', /\bvs ?code\b|\bneovim\b|\bnvim\b|\bvim\b|\bemacs\b|\bjetbrains\b|\bintellij\b|\bobsidian\b|\braycast\b|\bsublime\b|\bjupyter\b|\bxcode\b|\bzed (extension|plugin)\b|\blogseq\b|\bfigma plugin\b/, null],
   ['BOT', /\bdiscord\b|\bslack\b|\btelegram\b|\bwhatsapp\b|\bwechat\b|\bfeishu\b|\bdingtalk\b|\bbots?\b|\bimessage\b/, null],
-  ['SKL', /\bskills?\b|\bplugins?\b|\bhooks?\b|\bsub ?agents?\b|\bslash commands?\b|\bmarketplace\b|\bclaude md\b|\boutput styles?\b/, /\bcommands\b|\brules\b|\bagents md\b/],
+  ['SKL', /\bskills?\b|\bskillsets?\b|\bplugins?\b|\bhooks?\b|\bsub ?agents?\b|\bslash commands?\b|\bmarketplace\b|\bclaude md\b|\boutput styles?\b/, /\bcommands\b|\brules\b|\bagents md\b/],
   ['GDE', /\bawesome\b|\bcurated\b|\btutorials?\b|\bcourses?\b|\bcookbooks?\b|\bcheat ?sheets?\b|\bhandbook\b|\bprompts\b|\bsystem prompts?\b|\bworkshop\b|\bbook\b|\bboilerplate\b|\bstarter\b|\bquickstarts?\b|\bprompt engineering\b/, /\bguides?\b|\bexamples?\b|\blearn(ing)?\b|\bbest practices\b|\btemplates?\b|\bresources\b|\bdocs\b|\bdocumentation\b/],
   ['DEV', /\bsdk\b|\bproxy\b|\bgateway\b|\bwrapper\b|\bbindings?\b|\bopenai compatible\b|\bapi client\b|\bclient library\b|\bcrate\b/, /\bapi\b|\blibrary\b|\bpackage\b|\bclient\b|\brouter\b/],
   ['APP', /\bdesktop\b|\bmacos\b|\bmac app\b|\bios\b|\bandroid\b|\biphone\b|\bmobile\b|\belectron\b|\btauri\b|\bswiftui\b|\bmenu ?bar\b|\bgui\b|\bnative app\b|\bflutter\b|\breact native\b/, null],
@@ -76,6 +78,44 @@ export function classify(r) {
   return T[best];
 }
 
+// What a project is used for. A project can have up to two. "say" is how the card
+// words it ("used for marketing"); "also" are extra words a search should accept.
+export const PURPOSES = [
+  { id: 'marketing', label: 'Marketing', say: 'marketing', also: 'advertising promotion', re: /\bmarketing\b|\bseo\b|\badvertis\w*|\bads?\b|\bcopywriting\b|\bsocial media\b|\bnewsletters?\b|\bbranding\b|\bcampaigns?\b|\binfluencers?\b|\bcontent (creation|marketing|strategy)\b/ },
+  { id: 'sales', label: 'Selling & customers', say: 'selling', also: 'sales sell selling customers', re: /\bsales\b|\bselling\b|\bsell\b|\bcrm\b|\boutreach\b|\bleads?\b|\blead gen\w*|\bprospect\w*|\bcold emails?\b|\be ?commerce\b|\bshopify\b|\bstorefront\b|\bcustomer (support|service|success)\b/ },
+  { id: 'writing', label: 'Writing & translation', say: 'writing', also: 'write writer author translate translation', re: /\bwriting\b|\bwriters?\b|\bblog\w*|\bnovels?\b|\bfiction\b|\bessays?\b|\bproofread\w*|\bgrammar\b|\bhumaniz\w*|\bghostwrit\w*|\bscreenplay\b|\bstorytelling\b|\btranslat\w*|\bcopy ?edit\w*/ },
+  { id: 'legal', label: 'Legal', say: 'legal work', also: 'law lawyer', re: /\blegal\b|\blawyers?\b|\blaw\b|\bcontracts?\b|\bcompliance\b|\bgdpr\b|\bpatents?\b|\bcourts?\b|\blitigation\b|\battorneys?\b/ },
+  { id: 'money', label: 'Money & finance', say: 'money', also: 'finance financial', re: /\bfinanc\w*|\baccounting\b|\binvoic\w*|\btax(es)?\b|\btrading\b|\bstocks?\b|\bcrypto\w*|\binvest\w*|\bbookkeep\w*|\bbudget\w*|\bbanking\b|\bpayments?\b/ },
+  { id: 'research', label: 'Research & learning', say: 'research', also: 'study studying learn', re: /\bresearch\w*|\bacademic\b|\bpapers?\b|\barxiv\b|\bscientific\b|\bliterature review\b|\bstudents?\b|\bteach\w*|\btutor\w*|\bflashcards?\b|\beducation\w*|\bcitations?\b/ },
+  { id: 'design', label: 'Design, images & video', say: 'design and images', also: 'pictures graphics art', re: /\bdesign\w*|\bfigma\b|\bui ux\b|\bimages?\b|\bvideos?\b|\baudio\b|\bmusic\b|\bphotos?\b|\bdiagrams?\b|\bslides\b|\bpresentations?\b|\b3d\b|\bblender\b|\banimation\w*|\billustrat\w*/ },
+  { id: 'voice', label: 'Voice & speech', say: 'voice', also: 'speaking talk', re: /\bvoice\b|\bspeech\b|\btts\b|\bdictat\w*|\btranscri\w*|\bspeak\w*|\bwhisper\b/ },
+  { id: 'documents', label: 'Documents & notes', say: 'documents', also: 'paperwork files', re: /\bpdfs?\b|\bdocuments?\b|\bdocx\b|\bnotes?\b|\bnote taking\b|\bobsidian\b|\bnotion\b|\bknowledge base\b|\bsecond brain\b|\bocr\b|\bwiki\b/ },
+  { id: 'data', label: 'Data & spreadsheets', say: 'data', also: 'numbers', re: /\bdata (analysis|science|analytics|engineering)\b|\banalytics\b|\bsql\b|\bdatabases?\b|\bpostgres\w*|\bspreadsheets?\b|\bexcel\b|\bcsv\b|\bbigquery\b|\bcharts?\b/ },
+  { id: 'office', label: 'Email, calendar & tasks', say: 'email and tasks', also: 'mail organise organize', re: /\bemails?\b|\bgmail\b|\boutlook\b|\bcalendars?\b|\bschedul\w*|\btasks? (management|manager|tracking)\b|\btodo\w*|\bto do list\b|\bproject management\b|\bjira\b|\bmeetings?\b|\bproductivity\b/ },
+  { id: 'jobs', label: 'Jobs & hiring', say: 'job hunting', also: 'employment career', re: /\bjob (search|hunt\w*|applications?|boards?)\b|\bresumes?\b|\bcv\b|\bcareers?\b|\binterviews?\b|\bhiring\b|\brecruit\w*/ },
+  { id: 'security', label: 'Security', say: 'security', also: 'safety protect', re: /\bsecurity\b|\bpentest\w*|\bvulnerab\w*|\bmalware\b|\bctf\b|\bred team\w*|\bsecrets\b|\bthreat\w*|\bprivacy\b/ },
+  { id: 'games', label: 'Games', say: 'games', also: 'gaming play', re: /\bgames?\b|\bgaming\b|\bunity\b|\bunreal\b|\bgodot\b|\bminecraft\b|\broblox\b/ },
+  { id: 'coding', label: 'Writing software', say: 'writing software', also: 'coding programming', re: /\bcod(e|ing)\b|\bprogramming\b|\bdevelopers?\b|\brefactor\w*|\bdebug\w*|\bpull requests?\b|\bgit\b|\bgithub\b|\btesting\b|\btdd\b|\bdevops\b|\bkubernetes\b|\bdocker\b|\bcodebase\b|\bide\b/ },
+];
+
+// Up to two purposes, strongest first. A word in the name counts 3, in the topics 2, in the description 1.
+export function purposesOf(r) {
+  const name = norm(r.n.split('/')[1]);
+  const topics = r.t.map(norm).join(' | ');
+  const desc = norm(r.d);
+  const scored = [];
+  PURPOSES.forEach((p, i) => {
+    const score = (p.re.test(name) ? 3 : 0) + (p.re.test(topics) ? 2 : 0) + (p.re.test(desc) ? 1 : 0);
+    // "Writing software" fits most projects here, so it only counts on a clear signal.
+    if (score > (p.id === 'coding' ? 1 : 0)) scored.push([score - (p.id === 'coding' ? 0.5 : 0), i]);
+  });
+  scored.sort((a, b) => b[0] - a[0] || a[1] - b[1]);
+  // Nearly everything here touches software. Say so only when it is the whole point.
+  const coding = PURPOSES.length - 1;
+  const others = scored.filter((x) => x[1] !== coding);
+  return (others.length ? others : scored).slice(0, 2).map((x) => x[1]);
+}
+
 const AI = /anthropic|\bllms?\b|\bai\b|\bgpt|\bmcp\b|\bagents?\b|chatbot|language model|openai|copilot|prompt|claude (code|desktop|api|\d|opus|sonnet|haiku)|claude\.ai/i;
 const PERSON = /jean[- ]claude|claude (shannon|monet|debussy|bernard|l[eé]vi)|saint[- ]claude/i;
 const UNWANTED = /\bleak(ed)?\b|\bcrack(ed)?\b|jailbreak|account pool|free (claude )?api keys?|\bnsfw\b/i;
@@ -95,6 +135,7 @@ function localDate() {
 }
 
 export const FLOOR = 10; // lowest star count collected (see collect.mjs)
+export const CLIP = 300;  // longest description kept, in characters
 
 const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (isMain) {
@@ -105,11 +146,16 @@ if (isMain) {
   const kept = all.filter(keep).sort((a, b) => b.s - a.s || a.n.localeCompare(b.n));
 
   const counts = TYPES.map(() => 0);
+  const purposeCounts = PURPOSES.map(() => 0);
   const clip = (s, n) => (s.length > n ? s.slice(0, n - 1).trimEnd() + '…' : s);
+  // One line per project:
+  // [owner/repo, description, stars, language, licence, topics, updated, type, retired, purposes]
   const rows = kept.map((r) => {
     const type = classify(r);
     counts[type]++;
-    return [r.n, clip(r.d.replace(/\s+/g, ' ').trim(), 200), r.s, r.l, r.lic === 'NOASSERTION' ? 'Other' : r.lic, r.t.join(' '), r.p, type, r.a];
+    const uses = purposesOf(r);
+    for (const u of uses) purposeCounts[u]++;
+    return [r.n, clip(r.d.replace(/\s+/g, ' ').trim(), CLIP), r.s, r.l, r.lic === 'NOASSERTION' ? 'Other' : r.lic, r.t.join(' '), r.p, type, r.a, uses];
   });
 
   const meta = {
@@ -118,6 +164,7 @@ if (isMain) {
     seen: all.length,
     floor: FLOOR,
     types: TYPES.map((t, i) => ({ ...t, count: counts[i] })),
+    purposes: PURPOSES.map((p, i) => ({ id: p.id, label: p.label, say: p.say, also: p.also, count: purposeCounts[i] })),
   };
   const json = '[\n' + rows.map((r) => JSON.stringify(r)).join(',\n') + '\n]\n';
   fs.writeFileSync(path.join(SITE, 'apps.json'), json);

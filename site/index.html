@@ -87,15 +87,18 @@ button, input, select { font: inherit; color: inherit; }
 .index h2, .summary { font: 600 0.8rem/1.2 var(--font-mono); text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin: 0 0 10px; }
 .index ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
 .index button {
-  width: 100%; display: grid; grid-template-columns: 38px minmax(0, 1fr) auto; align-items: baseline; gap: 10px;
+  width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 10px;
   text-align: left; background: transparent; border: 0; border-left: 3px solid transparent; padding: 7px 8px 7px 9px; cursor: pointer; border-radius: 0 4px 4px 0;
 }
 .index button:hover { background: var(--accent-soft); }
 .index button[aria-current="true"] { background: var(--accent-soft); border-left-color: var(--accent); font-weight: 700; }
 .index button.none { opacity: 0.45; }
 .index .n { font: 400 0.82rem var(--font-mono); color: var(--muted); font-variant-numeric: tabular-nums; }
-.code { font: 700 0.72rem/1 var(--font-mono); letter-spacing: 0.04em; color: var(--accent); }
-.index .all .code { color: var(--muted); }
+.index .what { display: flex; flex-direction: column; gap: 2px; }
+.index .what b { font-weight: 600; }
+.index button[aria-current="true"] .what b { font-weight: 700; }
+.index .what small { font-size: 0.78rem; line-height: 1.3; color: var(--muted); font-weight: 400; }
+.kind { font: 700 0.72rem/1.3 var(--font-mono); letter-spacing: 0.05em; text-transform: uppercase; color: var(--accent); margin-bottom: 3px; }
 
 .summary { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 16px; min-height: 1.2em; }
 .summary b { color: var(--ink); font-weight: 700; }
@@ -114,9 +117,9 @@ button, input, select { font: inherit; color: inherit; }
 /* Cards */
 .rows { list-style: none; margin: 10px 0 0; padding: 0; background: var(--card); border: 1px solid var(--line); border-radius: 6px; }
 .rows li + li { border-top: 1px solid var(--line); }
-.row { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 4px 14px; padding: 13px 16px; text-decoration: none; }
+.row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 14px; padding: 13px 16px; text-decoration: none; }
 .row:hover { background: var(--accent-soft); }
-.row .code { padding-top: 6px; }
+.row .desc.none { color: var(--muted); font-style: italic; }
 .row .name { font-size: 1.06rem; overflow-wrap: anywhere; }
 .row .name strong { font-weight: 700; }
 .row:hover .name strong { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
@@ -142,12 +145,12 @@ mark { background: var(--mark); color: inherit; border-radius: 2px; padding: 0 1
   .index { position: static; max-height: none; overflow: visible; }
   .index ul { flex-direction: row; overflow-x: auto; gap: 6px; padding-bottom: 6px; }
   .index li { flex: none; }
-  .index button { grid-template-columns: auto auto auto; border: 1px solid var(--line); border-radius: 4px; background: var(--card); padding: 6px 10px; white-space: nowrap; }
+  .index .what small { display: none; }
+  .index button { grid-template-columns: auto auto; border: 1px solid var(--line); border-radius: 4px; background: var(--card); padding: 6px 10px; white-space: nowrap; }
   .index button[aria-current="true"] { border-color: var(--accent); }
   .searchbar { position: static; }
   .tries { margin-left: 0; }
-  .row { grid-template-columns: minmax(0, 1fr) auto; padding: 12px; }
-  .row > .code { display: none; }
+  .row { padding: 12px; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .row, .index button, .btn { transition: background-color 0.12s ease, color 0.12s ease; }
@@ -171,7 +174,7 @@ mark { background: var(--mark); color: inherit; border-radius: 2px; padding: 0 1
       <label class="visually-hidden" for="q">Search the catalogue</label>
       <div class="searchbox">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.8-3.8"></path></svg>
-        <input id="q" type="search" autocomplete="off" spellcheck="false" placeholder="Search by name, purpose or topic — try “pdf” or “obsidian”">
+        <input id="q" type="search" autocomplete="off" spellcheck="false" placeholder="What do you want Claude to help with? Try “pdf” or “marketing”">
         <button type="button" id="clear-q" hidden>Clear</button>
       </div>
       <div class="controls">
@@ -183,7 +186,8 @@ mark { background: var(--mark); color: inherit; border-radius: 2px; padding: 0 1
             <option value="name">Name, A to Z</option>
           </select>
         </label>
-        <label for="lang">Language <select id="lang"><option value="">Any</option></select></label>
+        <label for="use">Used for <select id="use"><option value="">Anything</option></select></label>
+        <label for="lang">Written in <select id="lang"><option value="">Any language</option></select></label>
         <label for="lic">Licence <select id="lic"><option value="">Any</option></select></label>
         <label for="fresh">Updated
           <select id="fresh">
@@ -194,7 +198,7 @@ mark { background: var(--mark); color: inherit; border-radius: 2px; padding: 0 1
         </label>
         <label for="hide-archived"><input type="checkbox" id="hide-archived" checked> Hide retired projects</label>
         <div class="tries" id="tries">Try
-          <button type="button">pdf</button><button type="button">memory</button><button type="button">obsidian</button><button type="button">voice</button><button type="button">usage</button><button type="button">legal</button>
+          <button type="button">pdf</button><button type="button">marketing</button><button type="button">legal</button><button type="button">spreadsheets</button><button type="button">voice</button><button type="button">email</button>
         </div>
       </div>
     </form>
@@ -203,8 +207,8 @@ mark { background: var(--mark); color: inherit; border-radius: 2px; padding: 0 1
 
 <div class="wrap">
   <div class="layout">
-    <nav class="index" aria-label="Types">
-      <h2>Browse by type</h2>
+    <nav class="index" aria-label="Kinds">
+      <h2>Browse by kind</h2>
       <ul id="types"></ul>
     </nav>
     <main>
@@ -227,8 +231,12 @@ mark { background: var(--mark); color: inherit; border-radius: 2px; padding: 0 1
       <p>Anyone can publish on GitHub. Stars show how popular a project is. They do not show that it is safe. Read a project's page before you run it.</p>
     </section>
     <section>
+      <h2>What the words mean</h2>
+      <p><b>Claude Code</b> is Anthropic's tool for people who write software. A <b>connector</b> (programmers say MCP server) plugs another app into Claude. A <b>skill</b> is a set of instructions that teaches Claude one job. The grey line on each card says what the project is and what it is used for. The sentence under the name is the author's own.</p>
+    </section>
+    <section>
       <h2>An independent list</h2>
-      <p>Made by enialle. This finder is free to use and share. Anthropic did not make, review or endorse it. Types are assigned automatically from each project's own words, so a few cards will sit in the wrong drawer.</p>
+      <p>Made by enialle. This finder is free to use and share. Anthropic did not make, review or endorse it. Kinds and uses are assigned automatically from each project's own words, so a few cards will be filed wrongly, and projects that do not say what they are sit under “Not sorted yet”.</p>
     </section>
   </footer>
 </div>
@@ -239,38 +247,41 @@ mark { background: var(--mark); color: inherit; border-radius: 2px; padding: 0 1
   'use strict';
   var PAGE = 60, PER_DRAWER = 5;
   var $ = function (id) { return document.getElementById(id); };
-  var APPS = [], META = null, TYPES = [];
-  var state = { q: '', type: -1, sort: 'best', lang: '', lic: '', fresh: '', hideArchived: true, shown: PAGE };
+  var APPS = [], META = null, TYPES = [], PURPOSES = [];
+  var state = { q: '', type: -1, sort: 'best', lang: '', lic: '', fresh: '', use: '', hideArchived: true, shown: PAGE };
 
   var C = window.FinderCore;   // search, sorting and card writing live in finder-core.js
   var esc = C.esc, num = C.num, longDate = C.longDate;
 
   // Everything that passes the search box and the filters, before a type is chosen.
+  // Returns { list, loose }. loose means no project had every word, so the list
+  // holds the projects that have some of them.
   function matching(tokens) {
-    return C.filterApps(APPS, {
-      tokens: tokens, hideArchived: state.hideArchived, lang: state.lang, lic: state.lic,
+    return C.findApps(APPS, {
+      tokens: tokens, hideArchived: state.hideArchived, lang: state.lang, lic: state.lic, use: state.use,
       since: state.fresh ? C.cutoffDate(META.collected, Number(state.fresh)) : ''
     });
   }
   function sorted(list, hasQuery) { return C.sortApps(list, state.sort, hasQuery); }
-  function card(a, tokens) { return C.cardHtml(a, tokens, TYPES); }
+  function card(a, tokens) { return C.cardHtml(a, tokens, TYPES, PURPOSES); }
 
   function renderTypes(counts, total) {
     var html = '<li class="all"><button type="button" data-type="-1"' + (state.type === -1 ? ' aria-current="true"' : '') + '>' +
-      '<span class="code">ALL</span><span>All types</span><span class="n">' + num(total) + '</span></button></li>';
+      '<span class="what"><b>All kinds</b></span><span class="n">' + num(total) + '</span></button></li>';
     TYPES.forEach(function (t, i) {
-      html += '<li><button type="button" data-type="' + i + '"' + (state.type === i ? ' aria-current="true"' : '') + (counts[i] ? '' : ' class="none"') + ' title="' + esc(t.blurb) + '">' +
-        '<span class="code">' + t.code + '</span><span>' + esc(t.label) + '</span><span class="n">' + num(counts[i]) + '</span></button></li>';
+      html += '<li><button type="button" data-type="' + i + '"' + (state.type === i ? ' aria-current="true"' : '') + (counts[i] ? '' : ' class="none"') + '>' +
+        '<span class="what"><b>' + esc(t.label) + '</b><small>' + esc(t.blurb) + '</small></span><span class="n">' + num(counts[i]) + '</span></button></li>';
     });
     $('types').innerHTML = html;
   }
 
-  function filtersOn() { return state.lang || state.lic || state.fresh; }
+  function filtersOn() { return state.lang || state.lic || state.fresh || state.use !== ''; }
 
   function render() {
     if (!META) return;
     var tokens = C.tokens(state.q);
-    var base = matching(tokens);
+    var found = matching(tokens);
+    var base = found.list;
     var counts = C.countTypes(base, TYPES.length);
     renderTypes(counts, base.length);
     $('clear-q').hidden = !state.q;
@@ -279,22 +290,22 @@ mark { background: var(--mark); color: inherit; border-radius: 2px; padding: 0 1
     if (!base.length || (state.type >= 0 && !counts[state.type])) {
       summary.innerHTML = '<span><b>0</b> projects</span>';
       results.innerHTML = '<div class="empty"><h2>Nothing matches</h2><p>' +
-        (state.q ? 'No project has every word of “' + esc(state.q) + '”' : 'No project fits these filters') +
+        (state.q ? 'No project has any of the words in “' + esc(state.q) + '”' : 'No project fits these filters') +
         (state.type >= 0 ? ' in ' + esc(TYPES[state.type].label) : '') +
-        '. Try fewer or shorter words, or look in all types.</p>' +
+        '. Try one plain word, such as “pdf” or “marketing”, or look in all kinds.</p>' +
         '<button type="button" class="btn" data-reset="1">Clear the search and filters</button></div>';
       return;
     }
 
     // No search and no type chosen: show every drawer with its first few cards.
     if (!tokens.length && state.type === -1) {
-      summary.innerHTML = '<span><b>' + num(base.length) + '</b> projects in ' + TYPES.length + ' types</span>' +
+      summary.innerHTML = '<span><b>' + num(base.length) + '</b> projects in ' + TYPES.length + ' kinds</span>' +
         (filtersOn() ? '<span>filters on</span>' : '<span>most starred first</span>');
       var html = '';
       TYPES.forEach(function (t, i) {
         if (!counts[i]) return;
         var mine = sorted(base.filter(function (a) { return a.type === i; }), false);
-        html += '<section class="drawer"><header><h2>' + esc(t.label) + '</h2><span class="count">' + t.code + ' · ' + num(counts[i]) + ' projects</span></header>' +
+        html += '<section class="drawer"><header><h2>' + esc(t.label) + '</h2><span class="count">' + num(counts[i]) + ' projects</span></header>' +
           '<p class="blurb">' + esc(t.blurb) + '</p><ol class="rows">' + mine.slice(0, PER_DRAWER).map(function (a) { return card(a, tokens); }).join('') + '</ol>' +
           (counts[i] > PER_DRAWER ? '<div class="more"><button type="button" class="btn" data-type="' + i + '">See all ' + num(counts[i]) + ' in ' + esc(t.label) + '</button></div>' : '') +
           '</section>';
@@ -307,8 +318,9 @@ mark { background: var(--mark); color: inherit; border-radius: 2px; padding: 0 1
     list = sorted(list, tokens.length > 0);
     summary.innerHTML = '<span><b>' + num(list.length) + '</b> ' + (list.length === 1 ? 'project' : 'projects') +
       (state.q ? ' for “' + esc(state.q) + '”' : '') +
-      (state.type >= 0 ? ' in ' + esc(TYPES[state.type].label) : ' in all types') + '</span>' +
-      (state.type >= 0 ? '<span class="plain">' + esc(TYPES[state.type].blurb) + '</span>' : '');
+      (state.type >= 0 ? ' in ' + esc(TYPES[state.type].label) : ' in all kinds') + '</span>' +
+      (found.loose ? '<span class="plain">No project has all of those words, so these have some of them. Closest first.</span>' :
+        state.type >= 0 ? '<span class="plain">' + esc(TYPES[state.type].blurb) + '</span>' : '');
     var showing = list.slice(0, state.shown);
     var html2 = '<ol class="rows">' + showing.map(function (a) { return card(a, tokens); }).join('') + '</ol>';
     if (list.length > showing.length) {
@@ -345,11 +357,15 @@ mark { background: var(--mark); color: inherit; border-radius: 2px; padding: 0 1
 
   function start(meta, rows) {
     META = meta; TYPES = meta.types;
-    APPS = rows.map(C.toApp);
+    PURPOSES = meta.purposes || [];
+    APPS = rows.map(function (r) { return C.toApp(r, TYPES, PURPOSES); });
+    $('use').insertAdjacentHTML('beforeend', PURPOSES.map(function (u, i) {
+      return '<option value="' + i + '">' + esc(u.label) + ' (' + num(u.count) + ')</option>';
+    }).join(''));
     // The copy on GitHub Pages is rebuilt every week. Any other copy is a snapshot, so it does not claim that.
     var weekly = /\.github\.io$/.test(String(location.hostname || ''));
     var floor = esc(String(meta.floor));
-    $('lede').innerHTML = 'A free search engine for <strong>' + num(APPS.length) + '</strong> open-source projects built for Claude, sorted into ' + TYPES.length + ' types. ' +
+    $('lede').innerHTML = 'A free search engine for <strong>' + num(APPS.length) + '</strong> open-source projects built for Claude, sorted into ' + TYPES.length + ' kinds. ' +
       'Only projects with at least ' + floor + ' stars on GitHub are listed. ' +
       'Collected on ' + longDate(meta.collected) + (weekly ? ' and refreshed every week.' : '.');
     $('note-source').textContent = 'Every public GitHub project that mentions Claude or Anthropic in its name, description or topics, carries an open-source licence and has at least ' + meta.floor + ' stars. A star is how a GitHub user marks a project they rate, so projects nobody has rated yet are left out. ' +
@@ -378,7 +394,7 @@ mark { background: var(--mark); color: inherit; border-radius: 2px; padding: 0 1
     if (e.target.tagName !== 'BUTTON') return;
     $('q').value = e.target.textContent; state.q = e.target.textContent; state.shown = PAGE; render();
   });
-  [['sort', 'sort'], ['lang', 'lang'], ['lic', 'lic'], ['fresh', 'fresh']].forEach(function (p) {
+  [['sort', 'sort'], ['lang', 'lang'], ['lic', 'lic'], ['fresh', 'fresh'], ['use', 'use']].forEach(function (p) {
     $(p[0]).addEventListener('change', function () { state[p[1]] = this.value; state.shown = PAGE; render(); });
   });
   $('hide-archived').addEventListener('change', function () { state.hideArchived = this.checked; state.shown = PAGE; render(); });
@@ -390,8 +406,8 @@ mark { background: var(--mark); color: inherit; border-radius: 2px; padding: 0 1
     if (b.dataset.type) setType(Number(b.dataset.type), true);
     else if (b.dataset.more) { state.shown += PAGE; render(); }
     else if (b.dataset.reset) {
-      state.q = ''; state.lang = ''; state.lic = ''; state.fresh = ''; state.shown = PAGE;
-      $('q').value = ''; $('lang').value = ''; $('lic').value = ''; $('fresh').value = '';
+      state.q = ''; state.lang = ''; state.lic = ''; state.fresh = ''; state.use = ''; state.shown = PAGE;
+      $('q').value = ''; $('lang').value = ''; $('lic').value = ''; $('fresh').value = ''; $('use').value = '';
       setType(-1, false);
     }
   });

@@ -126,8 +126,8 @@ test('on opening, the page shows the count and every type with its first project
   // The retired project is hidden to start with.
   assert.ok(!out.includes('dave/old-chat') && !out.includes('>old-chat<'));
   assert.equal(p.cards(), ROWS.length - 1);
-  assert.match(p.summary(), /6 projects in 3 types/);
-  assert.match(p.el('types').innerHTML, /All types/);
+  assert.match(p.summary(), /6 projects in 3 kinds/);
+  assert.match(p.el('types').innerHTML, /All kinds/);
 });
 
 test('the top of the page says which projects are listed', async () => {
@@ -154,7 +154,7 @@ test('typing a search narrows the list and highlights the word', async () => {
   const p = open();
   await p.ready();
   p.search('pdf');
-  assert.match(p.summary(), /4 projects for “pdf” in all types/);
+  assert.match(p.summary(), /4 projects for “pdf” in all kinds/);
   assert.equal(p.cards(), 4);
   assert.ok(p.results().includes('<mark>pdf</mark>'));
   assert.ok(p.results().indexOf('acme/pdf"') < p.results().indexOf('bob/reader"'), 'exact name first');
@@ -166,8 +166,8 @@ test('the type list shows how many results each type has for the search', async 
   await p.ready();
   p.search('pdf');
   const nav = p.el('types').innerHTML.replace(/<[^>]+>/g, ' ');
-  assert.match(nav, /MCP\s+MCP servers\s+3/);
-  assert.match(nav, /CHT\s+Chat apps &amp; web interfaces\s+0/);
+  assert.match(nav, /MCP servers\s+Add-ons\.\s+3/, 'name, plain explanation, count');
+  assert.match(nav, /Chat apps &amp; web interfaces\s+Chat\.\s+0/);
 });
 
 test('picking a type shows only that type and sets the page address', async () => {
@@ -208,7 +208,7 @@ test('the language filter and the sort order are applied', async () => {
   await p.ready();
   p.el('lang').value = 'Python';
   p.el('lang').fire('change');
-  assert.match(p.summary(), /2 projects in 3 types/);
+  assert.match(p.summary(), /2 projects in 3 kinds/);
   p.search('pdf');
   p.el('sort').value = 'stars';
   p.el('sort').fire('change');
@@ -284,4 +284,43 @@ test('if the catalogue cannot be read at all, the page says so plainly', async (
   await p.ready();
   assert.match(p.results(), /The catalogue did not load/);
   assert.match(p.results(), /Reload the page/);
+});
+
+test('a plain-English question gets results, not a blank page', async () => {
+  const p = open();
+  await p.ready();
+  p.search('how do I find a pdf tool');
+  assert.equal(p.cards(), 4);
+  assert.match(p.summary(), /4 projects for “how do I find a pdf tool”/);
+});
+
+test('when no project has every word, the page shows near matches and says so', async () => {
+  const p = open();
+  await p.ready();
+  p.search('pdf zebra');
+  assert.ok(p.cards() >= 3);
+  assert.match(p.summary(), /No project has all of those words, so these have some of them/);
+});
+
+test('the used-for filter is filled in and narrows the list', async () => {
+  const p = open();
+  await p.ready();
+  assert.match(p.el('use').innerHTML, /<option value="0">Legal \(1\)<\/option>/);
+  p.el('use').value = '0';
+  p.el('use').fire('change');
+  assert.equal(p.cards(), 1);
+  assert.match(p.results(), /Skill or plugin · used for legal work/);
+  p.click('results', { type: '0' });   // a type with nothing for this use
+  assert.match(p.results(), /Nothing matches/);
+  p.click('results', { reset: '1' });
+  assert.equal(p.el('use').value, '');
+  assert.equal(p.cards(), ROWS.length - 1);
+});
+
+test('the page explains its words and shows no three-letter codes', async () => {
+  assert.match(html, /What the words mean/);
+  assert.match(html, /The sentence under the name is the author's own\./);
+  const p = open();
+  await p.ready();
+  assert.ok(!/class="code"/.test(p.results() + p.el('types').innerHTML));
 });

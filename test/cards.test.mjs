@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import core from '../site/finder-core.js';
-import { ROWS, TYPES } from './fixture.mjs';
+import { ROWS, TYPES, PURPOSES } from './fixture.mjs';
 
 test('special characters are made safe', () => {
   assert.equal(core.esc('<b a="1">&\'</b>'), '&lt;b a=&quot;1&quot;&gt;&amp;&#39;&lt;/b&gt;');
@@ -50,7 +50,8 @@ test('a card links to the project on GitHub and opens safely', () => {
   assert.ok(html.includes('href="https://github.com/acme/pdf"'));
   assert.ok(html.includes('rel="noopener"'));
   assert.ok(html.includes('target="_blank"'));
-  assert.ok(html.includes('>MCP<'));
+  assert.ok(html.includes('<div class="kind" title="Add-ons.">Connector</div>'), 'says in plain words what it is');
+  assert.ok(!html.includes('>MCP<'), 'no three-letter codes on cards');
   assert.ok(html.includes('MIT licence'));
   assert.ok(html.includes('updated Dec 2026'));
   assert.ok(html.includes('aria-label="900 stars"'));
@@ -72,4 +73,24 @@ test('a card with hostile text contains no live tags', () => {
     // Hostile quotes must not be able to close an attribute.
     assert.ok(!html.includes('"quoted"'));
   }
+});
+
+test('a card says in plain words what the project is and what it is used for', () => {
+  const legal = core.toApp(ROWS[3], TYPES, PURPOSES);
+  assert.equal(core.kindLine(legal, TYPES, PURPOSES), 'Skill or plugin · used for legal work');
+  assert.ok(core.cardHtml(legal, [], TYPES, PURPOSES).includes('>Skill or plugin · used for legal work</div>'));
+  const plain = core.toApp(ROWS[0], TYPES, PURPOSES);
+  assert.equal(core.kindLine(plain, TYPES, PURPOSES), 'Connector');
+  const two = core.toApp(['a/b', 'x', 1, '', 'MIT', '', '2026-01-01', 2, 0, [0, 1]], TYPES, PURPOSES);
+  assert.equal(core.kindLine(two, TYPES, PURPOSES), 'Chat app · used for legal work, documents');
+});
+
+test('a card without a description says so instead of showing a gap', () => {
+  const html = core.cardHtml(core.toApp(['a/b', '', 12, '', 'MIT', '', '2026-01-01', 0, 0, []]), [], TYPES, PURPOSES);
+  assert.ok(html.includes('The author gave no description.'));
+});
+
+test('a card highlights the singular when the plural was searched', () => {
+  const html = core.cardHtml(core.toApp(ROWS[2]), core.tokens('servers'), TYPES, PURPOSES);
+  assert.ok(html.includes('<mark>server</mark>'));
 });

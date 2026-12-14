@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { TYPES, keep, classify, FLOOR } from '../build.mjs';
+import { TYPES, PURPOSES, keep, classify, purposesOf, FLOOR, CLIP } from '../build.mjs';
 import core from '../site/finder-core.js';
 
 const SITE = new URL('../site/', import.meta.url);
@@ -25,12 +25,12 @@ test('the data file is one project per line and small enough to host', opts, () 
   assert.ok(text.length < 16 * 1024 * 1024, 'under 16 MB');
 });
 
-test('every line has the nine fields the page reads', opts, () => {
+test('every line has the ten fields the page reads', opts, () => {
   for (const r of rows) {
-    assert.equal(r.length, 9, r[0]);
+    assert.equal(r.length, 10, r[0]);
     assert.match(r[0], /^[A-Za-z0-9-]+\/[A-Za-z0-9._-]+$/, 'owner/name: ' + r[0]);
     assert.equal(typeof r[1], 'string');
-    assert.ok(r[1].length <= 200, 'description clipped: ' + r[0]);
+    assert.ok(r[1].length <= CLIP, 'description clipped: ' + r[0]);
     assert.ok(Number.isInteger(r[2]) && r[2] >= FLOOR, 'stars: ' + r[0]);
     assert.equal(typeof r[3], 'string');
     assert.ok(typeof r[4] === 'string' && r[4].length > 0 && r[4] !== 'NOASSERTION', 'licence: ' + r[0]);
@@ -38,6 +38,8 @@ test('every line has the nine fields the page reads', opts, () => {
     assert.match(r[6], /^\d{4}-\d{2}-\d{2}$/, 'date: ' + r[0]);
     assert.ok(Number.isInteger(r[7]) && r[7] >= 0 && r[7] < TYPES.length, 'type: ' + r[0]);
     assert.ok(r[8] === 0 || r[8] === 1, 'retired flag: ' + r[0]);
+    assert.ok(Array.isArray(r[9]) && r[9].length <= 2 && new Set(r[9]).size === r[9].length, 'uses: ' + r[0]);
+    for (const u of r[9]) assert.ok(Number.isInteger(u) && u >= 0 && u < PURPOSES.length, 'use: ' + r[0]);
   }
 });
 
@@ -106,7 +108,7 @@ test('a real search over the whole catalogue is fast and sensible', opts, () => 
 test('every card for the whole catalogue is written safely', opts, () => {
   const types = meta.types;
   for (const r of rows) {
-    const html = core.cardHtml(core.toApp(r), [], types);
+    const html = core.cardHtml(core.toApp(r, types, meta.purposes), [], types, meta.purposes);
     assert.ok(html.startsWith('<li><a class="row" href="https://github.com/'), r[0]);
     assert.ok(!/<(script|img|iframe|svg|style|link|object|embed|form|input)\b/i.test(html), 'live tag in card: ' + r[0]);
   }
@@ -132,4 +134,22 @@ test('the sorting rules give the same type the data file records', opts, () => {
     if (classify({ n: r[0], d: r[1], t: r[5].split(' ').filter(Boolean) }) !== r[7]) differ++;
   }
   assert.ok(differ <= checked * 0.05, differ + ' of ' + checked + ' differ');
+});
+
+test('the used-for counts on the page match the data', opts, () => {
+  assert.deepEqual(meta.purposes.map((p) => p.id), PURPOSES.map((p) => p.id));
+  const counts = PURPOSES.map(() => 0);
+  for (const r of rows) for (const u of r[9]) counts[u]++;
+  assert.deepEqual(meta.purposes.map((p) => p.count), counts);
+  for (const p of meta.purposes) assert.ok(p.count > 0, p.label + ' has no projects');
+});
+
+test('searches people actually type bring back sensible projects', opts, () => {
+  const apps = rows.map((r) => core.toApp(r, meta.types, meta.purposes));
+  for (const q of ['marketing', 'selling', 'apps for legal writing', 'how do I find a pdf tool', 'spreadsheets', 'email', 'voice']) {
+    const found = core.findApps(apps, { tokens: core.tokens(q), hideArchived: true });
+    assert.ok(found.list.length >= 10, q + ': only ' + found.list.length + ' results');
+  }
+  const top = core.sortApps(core.findApps(apps, { tokens: core.tokens('marketing'), hideArchived: true }).list, 'best', true).slice(0, 10);
+  assert.ok(top.every((a) => (a.repoL + a.descL + a.topicsL + a.tagsL).includes('marketing')));
 });
