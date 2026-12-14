@@ -1,0 +1,51 @@
+# Publishes the site folder to GitHub Pages, but only after every test passes.
+#  - On a change to the main branch: tests, then publishes the catalogue as committed.
+#  - Every Monday, or when started by hand: collects a fresh catalogue from GitHub,
+#    rebuilds it, tests it, then publishes. If a test fails, the public page keeps
+#    its last good version.
+name: Test and publish
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '0 7 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Collect a fresh catalogue from GitHub
+        if: github.event_name != 'push'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          rm -rf raw
+          node collect.mjs
+          node build.mjs
+      - name: Run all tests
+        run: node --test "test/*.test.mjs"
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v4

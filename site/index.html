@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claude app finder</title>
+<meta name="claude:search" content="A free search engine for open-source projects built for Claude, collected from GitHub. Type a word to search tens of thousands of projects by name, description and topic, or browse them grouped by type: MCP servers, skills and plugins, Claude Code helpers, agents, chat apps, desktop and mobile apps, browser extensions, editor plugins, bots, developer kits and guides. A card-catalogue style directory with star counts, licences and filters.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Mono:wght@400;700&family=Atkinson+Hyperlegible+Next:wght@400;600;700&family=Barlow+Condensed:wght@600;800&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: a library card catalogue. A drawer index of types on the left,
+   one long list of cards on the right, a three-letter drawer code on every card. */
+:root {
+  --paper: #F1F3F8;
+  --card: #FFFFFF;
+  --ink: #131A2A;
+  --muted: #56607A;
+  --line: #D3D9E6;
+  --accent: #2146C7;
+  --accent-soft: #E3E9FB;
+  --mark: #FFE08A;
+  --font-display: "Barlow Condensed", "Arial Narrow", "Roboto Condensed", sans-serif;
+  --font-body: "Atkinson Hyperlegible Next", "Atkinson Hyperlegible", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "Atkinson Hyperlegible Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #0F131C; --card: #171C28; --ink: #E7EBF5; --muted: #9AA4BC; --line: #2A3244;
+    --accent: #93ABFF; --accent-soft: #1E2843; --mark: #6B5A1E;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #0F131C; --card: #171C28; --ink: #E7EBF5; --muted: #9AA4BC; --line: #2A3244;
+  --accent: #93ABFF; --accent-soft: #1E2843; --mark: #6B5A1E;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--paper); color: var(--ink);
+  font: 400 1rem/1.5 var(--font-body);
+}
+a { color: inherit; }
+button, input, select { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: 3px; }
+.wrap { max-width: 1180px; margin: 0 auto; padding: 0 20px; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* Masthead */
+.mast { padding: 36px 0 8px; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 40px; }
+.mast h1 {
+  margin: 0; font: 800 clamp(2.9rem, 8vw, 5.4rem)/0.86 var(--font-display);
+  text-transform: uppercase; letter-spacing: -0.005em; text-wrap: balance;
+}
+.mast h1 span { color: var(--accent); }
+.mast p { margin: 0 0 6px; max-width: 46ch; color: var(--muted); }
+.mast p strong { color: var(--ink); font-variant-numeric: tabular-nums; }
+
+/* Search bar, stays in view while the list scrolls */
+.searchbar { position: sticky; top: 0; z-index: 5; background: var(--paper); padding: 16px 0 12px; border-bottom: 2px solid var(--ink); }
+.searchbox { display: flex; align-items: center; gap: 10px; background: var(--card); border: 2px solid var(--ink); border-radius: 6px; padding: 0 12px; }
+.searchbox:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.searchbox svg { flex: none; color: var(--muted); }
+.searchbox input { flex: 1; min-width: 0; border: 0; background: transparent; padding: 14px 0; font-size: 1.15rem; outline: none; }
+.searchbox input::placeholder { color: var(--muted); }
+.searchbox input::-webkit-search-cancel-button { display: none; }
+.searchbox button { border: 0; background: transparent; color: var(--muted); cursor: pointer; padding: 6px 8px; border-radius: 4px; font-size: 0.9rem; }
+.searchbox button:hover { color: var(--ink); background: var(--accent-soft); }
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 10px; font-size: 0.9rem; }
+.controls label { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); }
+.controls select { background: var(--card); border: 1px solid var(--line); border-radius: 4px; padding: 5px 8px; color: var(--ink); max-width: 100%; }
+.controls input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--accent); }
+.tries { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-left: auto; color: var(--muted); }
+.tries button { border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 2px 10px; cursor: pointer; color: var(--ink); }
+.tries button:hover { border-color: var(--accent); color: var(--accent); }
+
+/* Two columns: drawer index, then cards */
+.layout { display: grid; grid-template-columns: 276px minmax(0, 1fr); gap: 36px; padding: 24px 0 48px; align-items: start; }
+.index { position: sticky; top: calc(var(--bar-h, 132px) + 20px); max-height: calc(100vh - var(--bar-h, 132px) - 36px); overflow-y: auto; }
+.index h2, .summary { font: 600 0.8rem/1.2 var(--font-mono); text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin: 0 0 10px; }
+.index ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.index button {
+  width: 100%; display: grid; grid-template-columns: 38px minmax(0, 1fr) auto; align-items: baseline; gap: 10px;
+  text-align: left; background: transparent; border: 0; border-left: 3px solid transparent; padding: 7px 8px 7px 9px; cursor: pointer; border-radius: 0 4px 4px 0;
+}
+.index button:hover { background: var(--accent-soft); }
+.index button[aria-current="true"] { background: var(--accent-soft); border-left-color: var(--accent); font-weight: 700; }
+.index button.none { opacity: 0.45; }
+.index .n { font: 400 0.82rem var(--font-mono); color: var(--muted); font-variant-numeric: tabular-nums; }
+.code { font: 700 0.72rem/1 var(--font-mono); letter-spacing: 0.04em; color: var(--accent); }
+.index .all .code { color: var(--muted); }
+
+.summary { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 16px; min-height: 1.2em; }
+.summary b { color: var(--ink); font-weight: 700; }
+.summary .plain { font: 400 0.9rem/1.3 var(--font-body); text-transform: none; letter-spacing: 0; }
+
+/* A drawer: one type with its first few cards */
+.drawer { margin-bottom: 36px; }
+.drawer header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; border-bottom: 2px solid var(--ink); padding-bottom: 6px; }
+.drawer h2 { margin: 0; font: 800 1.9rem/1 var(--font-display); text-transform: uppercase; letter-spacing: 0.005em; text-wrap: balance; }
+.drawer .count { font: 400 0.9rem var(--font-mono); color: var(--muted); font-variant-numeric: tabular-nums; }
+.drawer .blurb { margin: 8px 0 0; color: var(--muted); max-width: 65ch; }
+.drawer .more { margin-top: 10px; }
+.btn { display: inline-block; background: var(--card); border: 1.5px solid var(--ink); border-radius: 4px; padding: 8px 14px; cursor: pointer; font-weight: 600; }
+.btn:hover { background: var(--ink); color: var(--paper); }
+
+/* Cards */
+.rows { list-style: none; margin: 10px 0 0; padding: 0; background: var(--card); border: 1px solid var(--line); border-radius: 6px; }
+.rows li + li { border-top: 1px solid var(--line); }
+.row { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 4px 14px; padding: 13px 16px; text-decoration: none; }
+.row:hover { background: var(--accent-soft); }
+.row .code { padding-top: 6px; }
+.row .name { font-size: 1.06rem; overflow-wrap: anywhere; }
+.row .name strong { font-weight: 700; }
+.row:hover .name strong { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+.row .owner { color: var(--muted); }
+.row .desc { margin: 2px 0 0; color: var(--ink); overflow-wrap: anywhere; max-width: 78ch; }
+.row .meta { margin-top: 5px; display: flex; flex-wrap: wrap; gap: 2px 14px; font: 400 0.8rem var(--font-mono); color: var(--muted); }
+.row .stars { font: 700 0.95rem var(--font-mono); font-variant-numeric: tabular-nums; white-space: nowrap; padding-top: 2px; }
+.row .stars small { display: block; font-weight: 400; font-size: 0.7rem; color: var(--muted); text-align: right; }
+.pill { border: 1px solid var(--line); border-radius: 3px; padding: 0 5px; color: var(--ink); }
+mark { background: var(--mark); color: inherit; border-radius: 2px; padding: 0 1px; }
+.listfoot { margin-top: 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; color: var(--muted); font-size: 0.9rem; }
+.empty { background: var(--card); border: 1px dashed var(--line); border-radius: 6px; padding: 28px 20px; }
+.empty h2 { margin: 0 0 6px; font: 800 1.6rem/1 var(--font-display); text-transform: uppercase; }
+.empty p { margin: 0 0 14px; color: var(--muted); max-width: 60ch; }
+
+/* Notes */
+.notes { border-top: 2px solid var(--ink); padding: 28px 0 56px; display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 24px 32px; }
+.notes h2 { margin: 0 0 6px; font: 800 1.25rem/1 var(--font-display); text-transform: uppercase; letter-spacing: 0.01em; }
+.notes p { margin: 0; color: var(--muted); font-size: 0.93rem; }
+
+@media (max-width: 880px) {
+  .layout { grid-template-columns: minmax(0, 1fr); gap: 18px; padding-top: 16px; }
+  .index { position: static; max-height: none; overflow: visible; }
+  .index ul { flex-direction: row; overflow-x: auto; gap: 6px; padding-bottom: 6px; }
+  .index li { flex: none; }
+  .index button { grid-template-columns: auto auto auto; border: 1px solid var(--line); border-radius: 4px; background: var(--card); padding: 6px 10px; white-space: nowrap; }
+  .index button[aria-current="true"] { border-color: var(--accent); }
+  .searchbar { position: static; }
+  .tries { margin-left: 0; }
+  .row { grid-template-columns: minmax(0, 1fr) auto; padding: 12px; }
+  .row > .code { display: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .row, .index button, .btn { transition: background-color 0.12s ease, color 0.12s ease; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="mast">
+    <h1>Claude <span>app</span> finder</h1>
+    <p id="lede">A free search engine for open-source projects built for Claude. Loading the catalogue…</p>
+  </header>
+</div>
+
+<div class="searchbar">
+  <div class="wrap">
+    <form id="search-form" role="search">
+      <label class="visually-hidden" for="q">Search the catalogue</label>
+      <div class="searchbox">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.8-3.8"></path></svg>
+        <input id="q" type="search" autocomplete="off" spellcheck="false" placeholder="Search by name, purpose or topic — try “pdf” or “obsidian”">
+        <button type="button" id="clear-q" hidden>Clear</button>
+      </div>
+      <div class="controls">
+        <label for="sort">Sort
+          <select id="sort">
+            <option value="best">Best match</option>
+            <option value="stars">Most stars</option>
+            <option value="updated">Recently updated</option>
+            <option value="name">Name, A to Z</option>
+          </select>
+        </label>
+        <label for="lang">Language <select id="lang"><option value="">Any</option></select></label>
+        <label for="lic">Licence <select id="lic"><option value="">Any</option></select></label>
+        <label for="fresh">Updated
+          <select id="fresh">
+            <option value="">Any time</option>
+            <option value="3">In the last 3 months</option>
+            <option value="12">In the last 12 months</option>
+          </select>
+        </label>
+        <label for="hide-archived"><input type="checkbox" id="hide-archived" checked> Hide retired projects</label>
+        <div class="tries" id="tries">Try
+          <button type="button">pdf</button><button type="button">memory</button><button type="button">obsidian</button><button type="button">voice</button><button type="button">usage</button><button type="button">legal</button>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="wrap">
+  <div class="layout">
+    <nav class="index" aria-label="Types">
+      <h2>Browse by type</h2>
+      <ul id="types"></ul>
+    </nav>
+    <main>
+      <p class="summary" id="summary" aria-live="polite"></p>
+      <div id="results"><div class="empty"><p>Loading the catalogue…</p></div></div>
+    </main>
+  </div>
+
+  <footer class="notes">
+    <section>
+      <h2>Where this comes from</h2>
+      <p id="note-source">Public GitHub projects that mention Claude or Anthropic in their name, description or topics and carry an open-source licence.</p>
+    </section>
+    <section>
+      <h2>Free, with one catch</h2>
+      <p>Everything listed costs nothing to download and use. Most of it still needs your own Claude account or API key, and Anthropic may charge for that.</p>
+    </section>
+    <section>
+      <h2>Check before you install</h2>
+      <p>Anyone can publish on GitHub. Stars show how popular a project is. They do not show that it is safe. Read a project's page before you run it.</p>
+    </section>
+    <section>
+      <h2>An independent list</h2>
+      <p>This finder is free to use and share. Anthropic did not make, review or endorse it. Types are assigned automatically from each project's own words, so a few cards will sit in the wrong drawer.</p>
+    </section>
+  </footer>
+</div>
+
+<script src="finder-core.js"></script>
+<script>
+(function () {
+  'use strict';
+  var PAGE = 60, PER_DRAWER = 5;
+  var $ = function (id) { return document.getElementById(id); };
+  var APPS = [], META = null, TYPES = [];
+  var state = { q: '', type: -1, sort: 'best', lang: '', lic: '', fresh: '', hideArchived: true, shown: PAGE };
+
+  var C = window.FinderCore;   // search, sorting and card writing live in finder-core.js
+  var esc = C.esc, num = C.num, longDate = C.longDate;
+
+  // Everything that passes the search box and the filters, before a type is chosen.
+  function matching(tokens) {
+    return C.filterApps(APPS, {
+      tokens: tokens, hideArchived: state.hideArchived, lang: state.lang, lic: state.lic,
+      since: state.fresh ? C.cutoffDate(META.collected, Number(state.fresh)) : ''
+    });
+  }
+  function sorted(list, hasQuery) { return C.sortApps(list, state.sort, hasQuery); }
+  function card(a, tokens) { return C.cardHtml(a, tokens, TYPES); }
+
+  function renderTypes(counts, total) {
+    var html = '<li class="all"><button type="button" data-type="-1"' + (state.type === -1 ? ' aria-current="true"' : '') + '>' +
+      '<span class="code">ALL</span><span>All types</span><span class="n">' + num(total) + '</span></button></li>';
+    TYPES.forEach(function (t, i) {
+      html += '<li><button type="button" data-type="' + i + '"' + (state.type === i ? ' aria-current="true"' : '') + (counts[i] ? '' : ' class="none"') + ' title="' + esc(t.blurb) + '">' +
+        '<span class="code">' + t.code + '</span><span>' + esc(t.label) + '</span><span class="n">' + num(counts[i]) + '</span></button></li>';
+    });
+    $('types').innerHTML = html;
+  }
+
+  function filtersOn() { return state.lang || state.lic || state.fresh; }
+
+  function render() {
+    if (!META) return;
+    var tokens = C.tokens(state.q);
+    var base = matching(tokens);
+    var counts = C.countTypes(base, TYPES.length);
+    renderTypes(counts, base.length);
+    $('clear-q').hidden = !state.q;
+
+    var results = $('results'), summary = $('summary');
+    if (!base.length || (state.type >= 0 && !counts[state.type])) {
+      summary.innerHTML = '<span><b>0</b> projects</span>';
+      results.innerHTML = '<div class="empty"><h2>Nothing matches</h2><p>' +
+        (state.q ? 'No project has every word of “' + esc(state.q) + '”' : 'No project fits these filters') +
+        (state.type >= 0 ? ' in ' + esc(TYPES[state.type].label) : '') +
+        '. Try fewer or shorter words, or look in all types.</p>' +
+        '<button type="button" class="btn" data-reset="1">Clear the search and filters</button></div>';
+      return;
+    }
+
+    // No search and no type chosen: show every drawer with its first few cards.
+    if (!tokens.length && state.type === -1) {
+      summary.innerHTML = '<span><b>' + num(base.length) + '</b> projects in ' + TYPES.length + ' types</span>' +
+        (filtersOn() ? '<span>filters on</span>' : '<span>most starred first</span>');
+      var html = '';
+      TYPES.forEach(function (t, i) {
+        if (!counts[i]) return;
+        var mine = sorted(base.filter(function (a) { return a.type === i; }), false);
+        html += '<section class="drawer"><header><h2>' + esc(t.label) + '</h2><span class="count">' + t.code + ' · ' + num(counts[i]) + ' projects</span></header>' +
+          '<p class="blurb">' + esc(t.blurb) + '</p><ol class="rows">' + mine.slice(0, PER_DRAWER).map(function (a) { return card(a, tokens); }).join('') + '</ol>' +
+          (counts[i] > PER_DRAWER ? '<div class="more"><button type="button" class="btn" data-type="' + i + '">See all ' + num(counts[i]) + ' in ' + esc(t.label) + '</button></div>' : '') +
+          '</section>';
+      });
+      results.innerHTML = html;
+      return;
+    }
+
+    var list = state.type >= 0 ? base.filter(function (a) { return a.type === state.type; }) : base;
+    list = sorted(list, tokens.length > 0);
+    summary.innerHTML = '<span><b>' + num(list.length) + '</b> ' + (list.length === 1 ? 'project' : 'projects') +
+      (state.q ? ' for “' + esc(state.q) + '”' : '') +
+      (state.type >= 0 ? ' in ' + esc(TYPES[state.type].label) : ' in all types') + '</span>' +
+      (state.type >= 0 ? '<span class="plain">' + esc(TYPES[state.type].blurb) + '</span>' : '');
+    var showing = list.slice(0, state.shown);
+    var html2 = '<ol class="rows">' + showing.map(function (a) { return card(a, tokens); }).join('') + '</ol>';
+    if (list.length > showing.length) {
+      html2 += '<div class="listfoot"><button type="button" class="btn" data-more="1">Show ' + Math.min(PAGE, list.length - showing.length) + ' more</button>' +
+        '<span>Showing ' + num(showing.length) + ' of ' + num(list.length) + '</span></div>';
+    } else if (list.length > PAGE) {
+      html2 += '<div class="listfoot"><span>All ' + num(list.length) + ' shown</span></div>';
+    }
+    results.innerHTML = html2;
+  }
+
+  function setType(i, scroll) {
+    state.type = i; state.shown = PAGE;
+    var id = i >= 0 ? TYPES[i].id : '';
+    try { if (location.hash.replace('#', '') !== id) location.hash = id; } catch (e) {}
+    render();
+    if (scroll) {
+      var top = document.querySelector('.layout').getBoundingClientRect().top + window.scrollY - document.querySelector('.searchbar').offsetHeight;
+      if (window.scrollY > top) window.scrollTo(0, Math.max(0, top));
+    }
+  }
+  function typeFromHash() {
+    var id = (location.hash || '').replace('#', '');
+    for (var i = 0; i < TYPES.length; i++) if (TYPES[i].id === id) return i;
+    return -1;
+  }
+
+  function fillSelect(id, key, limit) {
+    var tally = {};
+    APPS.forEach(function (a) { if (a[key]) tally[a[key]] = (tally[a[key]] || 0) + 1; });
+    var top = Object.keys(tally).sort(function (a, b) { return tally[b] - tally[a]; }).slice(0, limit);
+    $(id).insertAdjacentHTML('beforeend', top.map(function (v) { return '<option value="' + esc(v) + '">' + esc(v) + ' (' + num(tally[v]) + ')</option>'; }).join(''));
+  }
+
+  function start(meta, rows) {
+    META = meta; TYPES = meta.types;
+    APPS = rows.map(C.toApp);
+    $('lede').innerHTML = 'A free search engine for <strong>' + num(APPS.length) + '</strong> open-source projects built for Claude, sorted into ' + TYPES.length + ' types. Collected from GitHub on ' + longDate(meta.collected) + '.';
+    $('note-source').textContent = 'Every public GitHub project that mentions Claude or Anthropic in its name, description or topics, carries an open-source licence and has at least ' + meta.floor + ' stars. ' +
+      num(meta.seen) + ' projects were looked at on ' + longDate(meta.collected) + ' and ' + num(meta.total) + ' are listed. Each card opens the project on GitHub.';
+    fillSelect('lang', 'lang', 18);
+    fillSelect('lic', 'lic', 10);
+    state.type = typeFromHash();
+    render();
+  }
+
+  function failed() {
+    $('lede').textContent = 'A free search engine for open-source projects built for Claude.';
+    $('results').innerHTML = '<div class="empty"><h2>The catalogue did not load</h2><p>The list of projects could not be read. Reload the page to try again.</p></div>';
+  }
+
+  // Events
+  var timer = 0;
+  $('q').addEventListener('input', function () {
+    clearTimeout(timer);
+    var v = this.value;
+    timer = setTimeout(function () { state.q = v.trim(); state.shown = PAGE; render(); }, 90);
+  });
+  $('search-form').addEventListener('submit', function (e) { e.preventDefault(); clearTimeout(timer); state.q = $('q').value.trim(); state.shown = PAGE; render(); });
+  $('clear-q').addEventListener('click', function () { $('q').value = ''; state.q = ''; state.shown = PAGE; render(); $('q').focus(); });
+  $('tries').addEventListener('click', function (e) {
+    if (e.target.tagName !== 'BUTTON') return;
+    $('q').value = e.target.textContent; state.q = e.target.textContent; state.shown = PAGE; render();
+  });
+  [['sort', 'sort'], ['lang', 'lang'], ['lic', 'lic'], ['fresh', 'fresh']].forEach(function (p) {
+    $(p[0]).addEventListener('change', function () { state[p[1]] = this.value; state.shown = PAGE; render(); });
+  });
+  $('hide-archived').addEventListener('change', function () { state.hideArchived = this.checked; state.shown = PAGE; render(); });
+  $('types').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (b) setType(Number(b.dataset.type), false);
+  });
+  $('results').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.type) setType(Number(b.dataset.type), true);
+    else if (b.dataset.more) { state.shown += PAGE; render(); }
+    else if (b.dataset.reset) {
+      state.q = ''; state.lang = ''; state.lic = ''; state.fresh = ''; state.shown = PAGE;
+      $('q').value = ''; $('lang').value = ''; $('lic').value = ''; $('fresh').value = '';
+      setType(-1, false);
+    }
+  });
+  window.addEventListener('hashchange', function () {
+    if (!META) return;
+    var t = typeFromHash();
+    if (t !== state.type) { state.type = t; state.shown = PAGE; render(); }
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === '/' && document.activeElement !== $('q') && !/^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName)) { e.preventDefault(); $('q').focus(); }
+  });
+
+  // Keep the type index clear of the search bar, whatever height it wraps to.
+  function measure() { document.documentElement.style.setProperty('--bar-h', document.querySelector('.searchbar').offsetHeight + 'px'); }
+  measure(); window.addEventListener('resize', measure);
+
+  // Load the catalogue. Opened straight from disk, browsers refuse fetch, so fall back to a script file.
+  function fromScript() {
+    var s = document.createElement('script');
+    s.src = 'apps.js';
+    s.onload = function () { if (window.__APPS && window.__META) start(window.__META, window.__APPS); else failed(); };
+    s.onerror = failed;
+    document.head.appendChild(s);
+  }
+  var json = function (r) { if (!r.ok) throw new Error('not found'); return r.json(); };
+  try {
+    Promise.all([fetch('meta.json').then(json), fetch('apps.json').then(json)])
+      .then(function (d) { start(d[0], d[1]); })
+      .catch(fromScript);
+  } catch (e) { fromScript(); }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+{
+  "name": "claude-app-finder",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A free search engine for open-source projects built for Claude, grouped by type.",
+  "license": "MIT",
+  "scripts": {
+    "test": "node --test \"test/*.test.mjs\"",
+    "collect": "node collect.mjs",
+    "build": "node build.mjs"
+  }
+}
