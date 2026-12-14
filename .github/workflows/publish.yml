@@ -1,8 +1,10 @@
 # Publishes the site folder to GitHub Pages, but only after every test passes.
 #  - On a change to the main branch: tests, then publishes the catalogue as committed.
 #  - Every Monday, or when started by hand: collects a fresh catalogue from GitHub,
-#    rebuilds it, tests it, then publishes. If a test fails, the public page keeps
-#    its last good version.
+#    rebuilds it, tests it, publishes it, then saves it back into the repository so
+#    the repository and the public page always hold the same catalogue. If a test
+#    fails, nothing is published or saved and the public page keeps its last good
+#    version.
 name: Test and publish
 
 on:
@@ -13,7 +15,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write   # the weekly run saves the fresh catalogue back into the repository
   pages: write
   id-token: write
 
@@ -49,3 +51,16 @@ jobs:
           path: site
       - id: deploy
         uses: actions/deploy-pages@v4
+      - name: Save the fresh catalogue in the repository
+        if: github.event_name != 'push'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add site/apps.json site/meta.json
+          if git diff --cached --quiet; then
+            echo "The catalogue did not change."
+          else
+            git commit -m "Weekly catalogue refresh"
+            git pull --rebase origin main
+            git push origin HEAD:main
+          fi

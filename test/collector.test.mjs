@@ -4,6 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { SEARCHES, bands, starQ } from '../collect.mjs';
 import { FLOOR } from '../build.mjs';
+import fs from 'node:fs';
 
 function checkCover(list, floor) {
   const low = [...list].sort((a, b) => a[0] - b[0]);
@@ -37,4 +38,24 @@ test('the page states the same lowest star count the collector uses', () => {
 
 test('every search asks for the name, description and topics', () => {
   for (const s of SEARCHES) assert.match(s.q, /in:name,description,topics/);
+});
+
+test('the publish job runs every week and only publishes and saves after the tests', () => {
+  const yml = fs.readFileSync(new URL('../.github/workflows/publish.yml', import.meta.url), 'utf8');
+  const cron = yml.match(/cron: '([^']+)'/)[1].split(' ');
+  assert.equal(cron.length, 5);
+  assert.match(cron[4], /^[0-6]$/, 'one fixed day of the week');
+  assert.equal(cron[2] + cron[3], '**', 'every week of every month');
+  const order = ['node collect.mjs', 'node build.mjs', 'node --test', 'actions/deploy-pages', 'git push origin HEAD:main'].map((step) => yml.indexOf(step));
+  assert.ok(order.every((at) => at !== -1), 'every step is present');
+  assert.deepEqual(order, [...order].sort((a, b) => a - b), 'collect, build, test, publish, save: in that order');
+});
+
+test('the tests run on every change, every pull request and every day', () => {
+  const yml = fs.readFileSync(new URL('../.github/workflows/test.yml', import.meta.url), 'utf8');
+  assert.match(yml, /\n  push:/);
+  assert.match(yml, /\n  pull_request:/);
+  assert.match(yml, /cron: '\d+ \d+ \* \* \*'/);
+  assert.match(yml, /windows-latest/);
+  assert.match(yml, /ubuntu-latest/);
 });

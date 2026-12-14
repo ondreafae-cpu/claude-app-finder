@@ -42,6 +42,11 @@ test('the page says it is independent, free, and warns before installing', () =>
   assert.match(html, /Read a project's page before you run it/);
 });
 
+test('the page carries its byline', () => {
+  assert.match(html, /<p class="byline">From Enialle<\/p>/);
+  assert.match(html, /Made by Enialle\./);
+});
+
 test('every control has a label and its own id', () => {
   const ids = [...html.matchAll(/<(?:input|select)[^>]*\bid="([^"]+)"/g)].map((m) => m[1]);
   const controls = [...html.matchAll(/<(?:input|select)\b/g)].length;
@@ -64,7 +69,7 @@ test('the page uses nothing the host blocks', () => {
 });
 
 // ---- A stand-in browser: just enough for the page's script to run. ----
-function open(rows = ROWS, { hash = '', failFetch = false, onScript = null } = {}) {
+function open(rows = ROWS, { hash = '', host = 'localhost', failFetch = false, onScript = null } = {}) {
   const els = {};
   const make = (name) => ({
     name, innerHTML: '', textContent: '', value: '', hidden: false, checked: true, dataset: {}, tagName: 'DIV', offsetHeight: 100,
@@ -79,7 +84,7 @@ function open(rows = ROWS, { hash = '', failFetch = false, onScript = null } = {
   const win = {
     FinderCore: core, scrollY: 0, scrollTo() {}, listeners: {},
     addEventListener(type, fn) { (this.listeners[type] ||= []).push(fn); },
-    location: { hash },
+    location: { hash, hostname: host },
     document: {
       getElementById: el, querySelector: el, documentElement: make('html'), head: make('head'), activeElement: body,
       addEventListener() {}, createElement: () => make('script'),
@@ -119,6 +124,26 @@ test('on opening, the page shows the count and every type with its first project
   assert.equal(p.cards(), ROWS.length - 1);
   assert.match(p.summary(), /6 projects in 3 types/);
   assert.match(p.el('types').innerHTML, /All types/);
+});
+
+test('the top of the page says which projects are listed', async () => {
+  const p = open();
+  await p.ready();
+  assert.match(p.el('lede').innerHTML, /Only projects with at least 10 stars on GitHub are listed\./);
+  assert.match(p.el('lede').innerHTML, /Collected on Dec 13, 2026/);
+  assert.match(p.el('note-source').textContent, /projects nobody has rated yet are left out/);
+});
+
+test('the page promises a weekly refresh only on the copy that gets one', async () => {
+  const pages = open(ROWS, { host: 'someone.github.io' });
+  await pages.ready();
+  assert.match(pages.el('lede').innerHTML, /Collected on Dec 13, 2026 and refreshed every week\./);
+  for (const host of ['localhost', 'claude.ai', '', 'github.io.example.com']) {
+    const other = open(ROWS, { host });
+    await other.ready();
+    assert.ok(!/refreshed every week/.test(other.el('lede').innerHTML), 'snapshot at "' + host + '" must not claim weekly updates');
+    assert.match(other.el('lede').innerHTML, /Collected on Dec 13, 2026\./);
+  }
 });
 
 test('typing a search narrows the list and highlights the word', async () => {

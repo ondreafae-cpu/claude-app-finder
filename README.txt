@@ -2,6 +2,7 @@ CLAUDE APP FINDER
 =================
 
 A free search engine for open-source projects built for Claude, grouped by type.
+From Enialle.
 
 What is in this folder
 ----------------------
@@ -30,12 +31,19 @@ them and most are personal experiments.
 Types are assigned by a set of word rules near the top of build.mjs. To move a
 kind of project to a different type, change the words there and run build.mjs.
 
-To refresh the list
--------------------
+How the list stays current
+--------------------------
+The public page updates itself every week. Each Monday GitHub collects a fresh
+catalogue, rebuilds it and runs every test. If they all pass, the new catalogue
+goes on the public page and is saved back into this repository. If any test
+fails, nothing changes and the page keeps its last good catalogue.
+
+To refresh by hand instead:
 1. Delete the raw folder (otherwise the old download is reused).
 2. Run:  node collect.mjs     (about 25 minutes; faster if the GitHub CLI is signed in)
 3. Run:  node build.mjs
-4. Publish the site folder again.
+4. Run:  node --test "test/*.test.mjs"
+5. Commit and push. The page is published once the tests pass on GitHub.
 
 Tests
 -----
