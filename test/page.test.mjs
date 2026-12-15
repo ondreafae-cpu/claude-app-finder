@@ -29,7 +29,7 @@ test('the page loads the search file before its own script', () => {
 });
 
 test('the page loads nothing from an unexpected site', () => {
-  const allowed = ['https://fonts.googleapis.com', 'https://fonts.gstatic.com', 'https://github.com/'];
+  const allowed = ['https://fonts.googleapis.com', 'https://fonts.gstatic.com', 'https://github.com/', 'https://ondrea.goatcounter.com/count', 'https://gc.zgo.at/count.js'];
   const urls = [...html.matchAll(/https?:\/\/[^\s"'<>)]+/g)].map((m) => m[0]);
   assert.ok(urls.length > 0);
   for (const u of urls) assert.ok(allowed.some((a) => u.startsWith(a)), 'unexpected address: ' + u);
