@@ -1,7 +1,7 @@
 {
- "collected": "2026-12-13",
- "total": 24408,
- "seen": 30622,
+ "collected": "2026-12-15",
+ "total": 24506,
+ "seen": 30727,
  "floor": 10,
  "types": [
   {
@@ -10,7 +10,7 @@
    "label": "Connectors",
    "kind": "Connector",
    "blurb": "Let Claude use another app, a website or your own files. Programmers call these MCP servers.",
-   "count": 3410
+   "count": 3433
   },
   {
    "id": "skills-plugins",
@@ -18,7 +18,7 @@
    "label": "Skills & plugins",
    "kind": "Skill or plugin",
    "blurb": "Ready-made know-how you add to Claude so it can do one particular job well.",
-   "count": 8306
+   "count": 8340
   },
   {
    "id": "claude-code-helpers",
@@ -26,7 +26,7 @@
    "label": "Helper tools",
    "kind": "Helper tool",
    "blurb": "Small tools that sit beside Claude: usage meters, session savers, launchers and ready-made setups.",
-   "count": 2963
+   "count": 2974
   },
   {
    "id": "agents",
@@ -34,7 +34,7 @@
    "label": "Agents",
    "kind": "Agent",
    "blurb": "Programs that let Claude carry out a long job step by step on its own.",
-   "count": 3044
+   "count": 3049
   },
   {
    "id": "chat-apps",
@@ -42,7 +42,7 @@
    "label": "Chat apps",
    "kind": "Chat app",
    "blurb": "A chat window for Claude that you run yourself, in a browser or on your own server.",
-   "count": 430
+   "count": 429
   },
   {
    "id": "desktop-mobile",
@@ -50,7 +50,7 @@
    "label": "Apps for computer & phone",
    "kind": "App",
    "blurb": "Programs you install on a Mac, a Windows PC, an iPhone or an Android phone.",
-   "count": 1469
+   "count": 1483
   },
   {
    "id": "browser-extensions",
@@ -58,7 +58,7 @@
    "label": "Browser add-ons",
    "kind": "Browser add-on",
    "blurb": "Add-ons for Chrome, Firefox and other web browsers.",
-   "count": 131
+   "count": 132
   },
   {
    "id": "editor-plugins",
@@ -66,7 +66,7 @@
    "label": "Add-ons for other programs",
    "kind": "Add-on",
    "blurb": "Put Claude inside a program you already use, such as VS Code, Obsidian or Raycast.",
-   "count": 588
+   "count": 590
   },
   {
    "id": "bots",
@@ -82,7 +82,7 @@
    "label": "Kits for programmers",
    "kind": "Programmer's kit",
    "blurb": "Building blocks for people who write software: code libraries, connections to Claude, gateways.",
-   "count": 1359
+   "count": 1362
   },
   {
    "id": "guides",
@@ -90,7 +90,7 @@
    "label": "Guides, prompts & templates",
    "kind": "Guide or template",
    "blurb": "Things to read or copy: how-to guides, prompt collections, courses and starting templates.",
-   "count": 1142
+   "count": 1146
   },
   {
    "id": "everything-else",
@@ -98,7 +98,7 @@
    "label": "Not sorted yet",
    "kind": "Not sorted yet",
    "blurb": "Projects whose own description does not say what kind of thing they are. They mention Claude, so they are listed, but the sorter could not place them.",
-   "count": 1017
+   "count": 1019
   }
  ],
  "purposes": [
@@ -107,105 +107,105 @@
    "label": "Marketing",
    "say": "marketing",
    "also": "advertising promotion",
-   "count": 884
+   "count": 886
   },
   {
    "id": "sales",
    "label": "Selling & customers",
    "say": "selling",
    "also": "sales sell selling customers",
-   "count": 353
+   "count": 352
   },
   {
    "id": "writing",
    "label": "Writing & translation",
    "say": "writing",
    "also": "write writer author translate translation",
-   "count": 797
+   "count": 801
   },
   {
    "id": "legal",
    "label": "Legal",
    "say": "legal work",
    "also": "law lawyer",
-   "count": 363
+   "count": 365
   },
   {
    "id": "money",
    "label": "Money & finance",
    "say": "money",
    "also": "finance financial",
-   "count": 672
+   "count": 680
   },
   {
    "id": "research",
    "label": "Research & learning",
    "say": "research",
    "also": "study studying learn",
-   "count": 1504
+   "count": 1510
   },
   {
    "id": "design",
    "label": "Design, images & video",
    "say": "design and images",
    "also": "pictures graphics art",
-   "count": 3065
+   "count": 3092
   },
   {
    "id": "voice",
    "label": "Voice & speech",
    "say": "voice",
    "also": "speaking talk",
-   "count": 766
+   "count": 772
   },
   {
    "id": "documents",
    "label": "Documents & notes",
    "say": "documents",
    "also": "paperwork files",
-   "count": 1315
+   "count": 1321
   },
   {
    "id": "data",
    "label": "Data & spreadsheets",
    "say": "data",
    "also": "numbers",
-   "count": 740
+   "count": 743
   },
   {
    "id": "office",
    "label": "Email, calendar & tasks",
    "say": "email and tasks",
    "also": "mail organise organize",
-   "count": 1209
+   "count": 1219
   },
   {
    "id": "jobs",
    "label": "Jobs & hiring",
    "say": "job hunting",
    "also": "employment career",
-   "count": 423
+   "count": 425
   },
   {
    "id": "security",
    "label": "Security",
    "say": "security",
    "also": "safety protect",
-   "count": 1113
+   "count": 1122
   },
   {
    "id": "games",
    "label": "Games",
    "say": "games",
    "also": "gaming play",
-   "count": 449
+   "count": 454
   },
   {
    "id": "coding",
    "label": "Writing software",
    "say": "writing software",
    "also": "coding programming",
-   "count": 6546
+   "count": 6569
   }
  ]
 }
